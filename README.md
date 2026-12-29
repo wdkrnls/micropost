@@ -507,17 +507,51 @@ no standard transparency and currently draws these fills opaque. This is an
 opt-in MicroPost convention, not part of MetaPost; the `geom2d-tra.mp` branch
 shows the pattern.
 
-### Emacs dynamic module starter
+### Emacs dynamic module and `mp-` inline math previews
 
-`emacs/micropost-module.c` is a small, working dynamic module that exposes:
+`emacs/micropost-module.c` exposes the C API to Emacs:
 
 ```elisp
 (micropost-version)
-(micropost-render INPUT KIND &optional FORMAT SIZE)
+(micropost-render INPUT KIND &optional FORMAT SIZE
+                  MODE DISPLAY WIDTH BACKGROUND)
 ```
 
-where `KIND` is `"tex"`, `"mp"` or `"figure"`, and `FORMAT` is `"svg"`
-(default) or `"ps"`. Build and load it with:
+where `KIND` is `"tex"`, `"mp"` or `"figure"`, `FORMAT` is `"svg"` (default)
+or `"ps"`, and the optional TeX layout arguments are `MODE` (`"math"`,
+`"mixed"` or `"document"`), `DISPLAY`, `WIDTH` and `BACKGROUND`.
+`emacs/micropost.el` loads the module and adds a self-contained `mp-`
+inline preview library (similar in scope to `math-preview`, but rendered
+entirely by MicroPost — no npm, Node.js, MathJax or TeX Live needed):
+
+- `mp-tex-preview-all`, `mp-tex-preview-region`, `mp-tex-preview-at-point`
+- `mp-tex-preview-clear-all`, `mp-tex-preview-clear-region`,
+  `mp-tex-preview-clear-at-point`
+- `mp-tex-preview-increment-scale`, `mp-tex-preview-decrement-scale`
+- `mp-tex-preview-increment-scale-in-region`,
+  `mp-tex-preview-decrement-scale-in-region`
+- `mp-tex-preview-increment-scale-everywhere`,
+  `mp-tex-preview-decrement-scale-everywhere`
+- `mp-tex-preview-copy-svg` and `mp-preview-*` aliases for all of the above.
+- `mp-svg-overlay-line-at-point` overlays an SVG file over the current line,
+  resolving the file via `mp-svg-overlay-line-file-function` (or a
+  `completing-read` file prompt with directory navigation), leaving
+  `mp-svg-overlay-line-trim` characters uncovered at the left/right edges and
+  scaling the image uniformly to `fill-column` width; short lines still work.
+  `mp-svg-overlay-line-clear-all`, `...-clear-region`, and
+  `...-clear-at-point` remove only these full-line overlays while leaving TeX
+  previews untouched.
+
+It scans buffers for `$...$`, `$$...$$`, `\(...\)`, `\[...\]` and common
+math environments (`equation`, `align`, `gather`, `multline`, ...), renders
+each snippet through the dynamic module, and puts an SVG `display` overlay
+over the original TeX (with an image keymap for clearing, scaling and copying
+the SVG). Previews follow the buffer foreground colour and can use a
+transparent or matching background, so they work with light and dark themes.
+Everything is customizable via `mp-tex-preview-*` variables; see
+`emacs/README.md` for the full command/keymap/customization reference.
+
+Build and try it:
 
 ```sh
 make emacs
@@ -526,8 +560,8 @@ MICROPOST_MODULE=$PWD/build/micropost-module.so \
   --eval '(message "%s" (substring (micropost-render "x^2+1" "tex") 0 60))'
 ```
 
-See `emacs/README.md` for the details; the Elisp wrapper is intentionally
-tiny so the real Emacs package can grow on top of it.
+`ctest -R emacs` runs the module checks and the ERT preview suite
+(`tests/test_emacs_preview.el`).
 
 ## How the combination works
 
@@ -586,7 +620,7 @@ src/mplib_engine.{h,cpp} mplib lifecycle, make_text bridge, edge objects -> SVG/
 src/shapes.{h,cpp}       shape model and SVG/PostScript writers
 tools/micropost-cli.cpp  command line driver
 tools/embed_resources.py build-time resource embedder
-emacs/                   starter dynamic module and Elisp wrapper
+emacs/                   dynamic module + mp- inline math preview library
 examples/                metapost_only.mp, venn.mp, formula.tex, diagram.tex
 examples/mp-geom2d/      73 curated mp-geom2d examples
 examples/mcf2graph/      44 curated mcf2graph examples (602 molecules in sheets)
@@ -643,6 +677,9 @@ Working and covered by the tests:
   examples).
 - automata.mp 0.3: 10 finite-state-machine/graph/tree examples (including the
   upstream example) render as SVG with MicroTeX-typeset labels.
+- Emacs dynamic module with `mp-` inline TeX previews (SVG overlays rendered
+  in-process by MicroPost; no npm or TeX Live dependency) and an ERT test
+  suite covering scanning, overlays, scaling, clearing, copying and options.
 
 Known limits, deliberately left for the next step:
 
@@ -683,10 +720,10 @@ Known limits, deliberately left for the next step:
   external-LaTeX path; under MicroPost the `textext` path is used.
 - The MicroTeX engine is process-global; calls are serialized by a mutex.
 
-The natural next steps are an Emacs package that builds on the starter module
-(rendering into SVG images in buffers, previews, Org integration) and, if
-wanted, embedding fonts directly into the library rather than extracting them
-to a cache directory.
+The Emacs package now builds on the module with inline `mp-` math previews;
+possible next steps are async/large-buffer rendering, Org-mode integration,
+and embedding fonts directly into the library rather than extracting them to
+a cache directory.
 
 ## Licences
 
