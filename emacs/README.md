@@ -15,8 +15,7 @@
 ## Build and try
 
 ```sh
-cmake -S . -B build
-cmake --build build --target micropost-emacs-module -j
+make emacs
 
 MICROPOST_MODULE=$PWD/build/micropost-module.so \
   emacs --batch -Q -l emacs/micropost.el \

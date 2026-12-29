@@ -28,6 +28,30 @@ Requirements: a C++17 compiler, CMake ≥ 3.16, FreeType, zlib, libpng, Python 3
 - `third_party/MicroTeX/` — the user's MicroTeX fork (0.1.0), built as a static
   library.
 
+The easy way is the Makefile, which drives CMake for you:
+
+```sh
+make              # configure if needed, then build everything
+make test         # build and run the test suite
+make examples     # render the examples into build/examples/
+make sample       # demo figure -> build/sample.svg
+make emacs        # build the Emacs dynamic module
+make clean        # remove build/
+make help         # list targets and variables
+```
+
+Useful variables:
+
+```sh
+make BUILD_DIR=build-debug BUILD_TYPE=Debug   # separate debug build
+make CMAKE_FLAGS='-DMICROPOST_BUILD_TESTS=OFF'
+make JOBS=8
+make configure                                # re-run CMake explicitly
+```
+
+The Makefile is only a thin wrapper (`cmake --build ...`, `ctest ...`); the
+CMake build is still there if you prefer it directly:
+
 ```sh
 cmake -S . -B build
 cmake --build build -j
@@ -35,7 +59,8 @@ ctest --test-dir build --output-on-failure
 ```
 
 This produces `build/libmicropost.a` (position-independent, ready to link into
-an executable or a shared object) and the `build/micropost-cli` driver.
+an executable or a shared object), the `build/micropost-cli` driver, and
+optionally `build/micropost-module.so`.
 
 The LaTeX files, the OpenType fonts, and MetaPost's `plain.mp` are compiled
 into the library. At first use they are unpacked into
@@ -144,7 +169,7 @@ where `KIND` is `"tex"`, `"mp"` or `"figure"`, and `FORMAT` is `"svg"`
 (default) or `"ps"`. Build and load it with:
 
 ```sh
-cmake --build build --target micropost-emacs-module -j
+make emacs
 MICROPOST_MODULE=$PWD/build/micropost-module.so \
   emacs --batch -Q -l emacs/micropost.el \
   --eval '(message "%s" (substring (micropost-render "x^2+1" "tex") 0 60))'
@@ -201,6 +226,8 @@ The pieces are ordinary C/C++ libraries:
 ## Layout
 
 ```
+Makefile                 make front end over the CMake build
+CMakeLists.txt           the build itself
 include/micropost.h      public C API
 src/micropost.cpp        lifecycle, resource extraction, C API
 src/tex_engine.{h,cpp}   MicroTeX init + platform/fonts + records -> shapes
