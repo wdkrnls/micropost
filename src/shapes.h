@@ -28,6 +28,16 @@ struct Shape {
   float miter_limit = 4.0f;
   std::vector<float> dash;
   float dash_offset = 0.0f;
+
+  // Embedded vector picture (used for inline MetaPost figures in a MicroTeX
+  // line).  The box is (image_x, image_y) to (image_x+w, image_y+h) in y-up
+  // coordinates; image_svg is the inner content with natural viewBox
+  // image_vw x image_vh.
+  bool image = false;
+  float image_x = 0.0f, image_y = 0.0f;
+  float image_w = 0.0f, image_h = 0.0f;
+  float image_vw = 0.0f, image_vh = 0.0f;
+  std::string image_svg;
 };
 
 struct ShapeList {

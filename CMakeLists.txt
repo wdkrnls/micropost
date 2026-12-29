@@ -62,7 +62,7 @@ target_link_libraries(mplib PUBLIC ZLIB::ZLIB PNG::PNG m)
 # The static library carries its LaTeX files, fonts and plain.mp, so an
 # executable (or Emacs module) only needs libmicropost and the header.
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
-file(GLOB_RECURSE MICROPOST_RES_FILES ${MICROPOST_RESOURCE_DIR}/*)
+file(GLOB_RECURSE MICROPOST_RES_FILES CONFIGURE_DEPENDS ${MICROPOST_RESOURCE_DIR}/*)
 list(SORT MICROPOST_RES_FILES)
 set(MICROPOST_EMBED_CPP ${CMAKE_BINARY_DIR}/embedded_resources.cpp)
 add_custom_command(
@@ -126,6 +126,48 @@ if(MICROPOST_BUILD_TESTS)
   add_test(NAME micropost_smoke
     COMMAND ${CMAKE_COMMAND} -E env MICROPOST_RES=${MICROPOST_RESOURCE_DIR}
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.sh $<TARGET_FILE:micropost-cli>)
+  add_test(NAME micropost_geom2d
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_geom2d_tests.sh
+            $<TARGET_FILE:micropost-cli>
+            ${CMAKE_CURRENT_SOURCE_DIR}/examples/mp-geom2d
+            ${CMAKE_BINARY_DIR}/test-output/mp-geom2d-ctest)
+  set_tests_properties(micropost_geom2d PROPERTIES TIMEOUT 600)
+  add_test(NAME micropost_mcf2graph
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_mcf2graph_tests.sh
+            $<TARGET_FILE:micropost-cli>
+            ${CMAKE_CURRENT_SOURCE_DIR}/examples/mcf2graph
+            ${CMAKE_BINARY_DIR}/test-output/mcf2graph-ctest)
+  set_tests_properties(micropost_mcf2graph PROPERTIES TIMEOUT 600)
+  add_test(NAME micropost_makecirc
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_makecirc_tests.sh
+            $<TARGET_FILE:micropost-cli>
+            ${CMAKE_CURRENT_SOURCE_DIR}/examples/makecirc
+            ${CMAKE_BINARY_DIR}/test-output/makecirc-ctest)
+  set_tests_properties(micropost_makecirc PROPERTIES TIMEOUT 600)
+  add_test(NAME micropost_mpchess
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_mpchess_tests.sh
+            $<TARGET_FILE:micropost-cli>
+            ${CMAKE_CURRENT_SOURCE_DIR}/examples/mpchess
+            ${CMAKE_BINARY_DIR}/test-output/mpchess-ctest)
+  set_tests_properties(micropost_mpchess PROPERTIES TIMEOUT 600)
+  add_test(NAME micropost_gaussian
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_gaussian_tests.sh
+            $<TARGET_FILE:micropost-cli>
+            ${CMAKE_CURRENT_SOURCE_DIR}/examples/gaussian
+            ${CMAKE_BINARY_DIR}/test-output/gaussian-ctest)
+  set_tests_properties(micropost_gaussian PROPERTIES TIMEOUT 300)
+  add_test(NAME micropost_byrne
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_byrne_tests.sh
+            $<TARGET_FILE:micropost-cli>
+            ${CMAKE_CURRENT_SOURCE_DIR}/examples/byrne
+            ${CMAKE_BINARY_DIR}/test-output/byrne-ctest)
+  set_tests_properties(micropost_byrne PROPERTIES TIMEOUT 300)
+  add_test(NAME micropost_automata
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_automata_tests.sh
+            $<TARGET_FILE:micropost-cli>
+            ${CMAKE_CURRENT_SOURCE_DIR}/examples/automata
+            ${CMAKE_BINARY_DIR}/test-output/automata-ctest)
+  set_tests_properties(micropost_automata PROPERTIES TIMEOUT 300)
   if(TARGET micropost-emacs-module)
     find_program(EMACS_EXECUTABLE emacs)
     if(EMACS_EXECUTABLE)

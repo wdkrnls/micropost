@@ -235,6 +235,76 @@ int micropost_render(const char* source, micropost_format format,
   return micropost_render_metapost(source, format, options, out_data, out_len);
 }
 
+int micropost_render_line(const char* tex,
+                          const char* setup_metapost,
+                          const micropost_inline_figure* figures,
+                          size_t figure_count,
+                          micropost_format format,
+                          const micropost_options* options,
+                          char** out_data, size_t* out_len) {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  if (out_data) *out_data = nullptr;
+  if (out_len) *out_len = 0;
+  if (!g_inited) {
+    g_last_error = "library is not initialized";
+    return 0;
+  }
+  if (tex == nullptr || out_data == nullptr || out_len == nullptr) {
+    g_last_error = "invalid argument";
+    return 0;
+  }
+  if (format != MICROPOST_SVG) {
+    g_last_error = "micropost_render_line currently supports SVG output only";
+    return 0;
+  }
+  if (figures == nullptr && figure_count > 0) {
+    g_last_error = "invalid inline figure list";
+    return 0;
+  }
+  std::vector<InlineImageDef> images;
+  images.reserve(figure_count);
+  const std::string setup = setup_metapost != nullptr ? setup_metapost : "";
+  for (size_t i = 0; i < figure_count; i++) {
+    const micropost_inline_figure& f = figures[i];
+    if (f.name == nullptr || *f.name == '\0' || f.metapost == nullptr) {
+      g_last_error = "inline figure needs a name and MetaPost code";
+      return 0;
+    }
+    const MpInlineResult r = mplib_render_inline_figure(setup, f.metapost, 10.0f);
+    if (!r.ok) {
+      g_last_error = std::string("inline figure '") + f.name + "': " + r.error;
+      return 0;
+    }
+    InlineImageDef def;
+    def.name = f.name;
+    def.svg_inner = r.svg_inner;
+    def.natural_w = static_cast<float>(r.width);
+    def.natural_h = static_cast<float>(r.height);
+    def.scale = f.scale > 0.0f ? f.scale : 1.0f;
+    images.push_back(std::move(def));
+  }
+  TexRenderOptions to;
+  to.size = (options && options->font_size > 0) ? options->font_size : 20.0f;
+  to.width = options ? options->width : 0.0f;
+  to.mode = 1;
+  to.display = false;
+  if (options && options->background) to.background = options->background;
+  TexOutcome r = tex_render_line(tex, false, to, images);
+  if (!r.ok) {
+    g_last_error = r.error;
+    return 0;
+  }
+  char* buf = static_cast<char*>(std::malloc(r.data.size() + 1));
+  if (buf == nullptr) {
+    g_last_error = "out of memory";
+    return 0;
+  }
+  std::memcpy(buf, r.data.c_str(), r.data.size() + 1);
+  *out_data = buf;
+  *out_len = r.data.size();
+  return 1;
+}
+
 void micropost_free(void* data) { std::free(data); }
 
 }  // extern "C"

@@ -1,0 +1,20 @@
+Name:       fiziko
+Version:    0.3.0
+License:    GNU GPLv3 or later
+Author:     Sergey Slyusarev
+Repository: https://github.com/jemmybutton/fiziko
+
+Description:
+This METAPOST library was initially written to automate elements
+of black-and-white illustrations for a physics textbook. It provides
+functions to draw things like lines of variable thickness, shaded
+spheres, and tubes of various kinds, as well as some constructions
+made of these primitives, such as pulleys, springs, knots and others.
+It also includes functions for producing procedurally-generated wood
+texture and simple floral ornaments.
+
+Contents:
+fiziko.mp — the library itself
+fiziko-vinjeto.mp — ornament-generating module
+fiziko.tex — documentation source
+fiziko.pdf — documentation pdf

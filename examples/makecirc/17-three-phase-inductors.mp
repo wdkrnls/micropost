@@ -1,0 +1,30 @@
+% Circuit 17 (three-phase-inductors) from makecirc's ejemplos.mp
+input makecirc;
+initlatex("\usepackage{amsmath,amssymb}");
+beginfig(17);
+	inductor.a(origin,Up,90,"","");
+	inductor.b(origin,Down,90+120,"","");
+	inductor.c(origin,Up,90-120,"","");
+	inductor.d(origin,Up,-90,"","");
+	inductor.e(origin,Down,-90-120,"","");
+	inductor.f(origin,Up,-90+120,"","");
+	diode.a((3cm,ypart L.a.r),normal,0,pinA,"",""); 
+	diode.b((3cm,ypart L.b.r-1.2cm),normal,0,pinA,"","");
+	diode.c((3cm,ypart L.c.r),normal,0,pinA,"","");
+	diode.d((3cm,ypart L.d.r),normal,0,pinA,"","");
+	diode.e((3cm,ypart L.e.r+1.2cm),normal,0,pinA,"","");
+	diode.f((3cm,ypart L.f.r),normal,0,pinA,"","");
+	centerto.A(D.e.K,(xpart D.e.K,0),2cm,imp);
+	impedance.a(A,90,"Z_L","");
+	wire(L.a.r,D.a.A,nsq);
+	wire(L.b.r,D.b.A,udsq);
+	wire(L.c.r,D.c.A,nsq);
+	wire(L.d.r,D.d.A,nsq);
+	wire(L.e.r,D.e.A,udsq);
+	wire(L.f.r,D.f.A,nsq);
+	wire(D.e.K,Z.a.r,rlsq);
+	wire(Z.a.l,origin,udsq);
+	wire(D.b.K,D.e.K,nsq);
+	junction.a(D.e.K,"")(top);
+endfig;
+bye

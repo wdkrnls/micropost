@@ -37,6 +37,23 @@ bool tex_available();
 
 TexOutcome tex_render_standalone(const std::string& tex, bool ps, const TexRenderOptions& opts);
 
-bool tex_typeset_label(const std::string& tex, float size_bp, Label& label, std::string& error);
+// One inline figure definition for a mixed prose/math line.  `line` refers to
+// it with \mpfig{name}; \mpfig is replaced by a \vcenter{\gmgraphics...} box
+// and the rendered MetaPost snippet (svg_inner, natural size natural_w/h bp)
+// is spliced into the line's SVG at that box, scaled by `scale`.
+struct InlineImageDef {
+  std::string name;
+  std::string svg_inner;
+  float natural_w = 0.0f;
+  float natural_h = 0.0f;
+  float scale = 1.0f;
+};
+
+TexOutcome tex_render_line(const std::string& line, bool ps, const TexRenderOptions& opts,
+                           const std::vector<InlineImageDef>& images);
+
+// mode: 0 math, 1 mixed (prose with $...$ / \(...\) / \[...\]), 2 document
+bool tex_typeset_label(const std::string& tex, float size_bp, int mode, Label& label,
+                       std::string& error);
 
 }  // namespace micropost

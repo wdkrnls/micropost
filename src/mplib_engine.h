@@ -21,4 +21,18 @@ void mplib_shutdown();
 
 MpOutcome mplib_render(const std::string& source, bool ps, const MpRenderOptions& opts);
 
+// Render one inline MetaPost fragment sharing state defined by `setup`
+// (e.g. a byrne.mp main-figure setup).  Returns the inner SVG content (without
+// the outer <svg> tag) and its natural size in bp, with no margin.
+struct MpInlineResult {
+  bool ok = false;
+  std::string svg_inner;
+  double width = 0.0;
+  double height = 0.0;
+  std::string error;
+};
+MpInlineResult mplib_render_inline_figure(const std::string& setup,
+                                          const std::string& snippet,
+                                          float label_size_pt = 10.0f);
+
 }  // namespace micropost

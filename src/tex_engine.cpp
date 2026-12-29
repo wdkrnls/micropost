@@ -14,6 +14,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "atom/font_family_atom.h"
@@ -316,7 +317,9 @@ void append_round_rect(PathBuilder& b, float x, float y, float w, float h, float
 
 // Turn MicroTeX's recorder records (y-down, top of formula at y=0, baseline at
 // y=ascent) into y-up shapes whose origin is the baseline.
-ShapeList records_to_shapes_full(const std::vector<DrawRecord>& records, float ascent) {
+ShapeList records_to_shapes_full(
+    const std::vector<DrawRecord>& records, float ascent,
+    const std::unordered_map<std::string, const InlineImageDef*>* inline_images = nullptr) {
   ShapeList out;
   const auto up = [ascent](float y) { return ascent - y; };
   for (const auto& r : records) {
@@ -410,6 +413,22 @@ ShapeList records_to_shapes_full(const std::vector<DrawRecord>& records, float a
         const float x = r.x, y = up(r.y + r.height), w = r.width, h = r.height;
         append_round_rect(b, x, y, w, h, r.rx, r.ry);
         s.path = std::move(b.segs);
+        out.shapes.push_back(std::move(s));
+      } break;
+      case DrawRecord::IMAGE: {
+        if (inline_images == nullptr) break;
+        auto it = inline_images->find(r.image_ref);
+        if (it == inline_images->end() || it->second == nullptr) break;
+        const InlineImageDef& def = *it->second;
+        Shape s;
+        s.image = true;
+        s.image_x = r.x;
+        s.image_y = ascent - (r.y + r.height);
+        s.image_w = r.width;
+        s.image_h = r.height;
+        s.image_vw = def.natural_w;
+        s.image_vh = def.natural_h;
+        s.image_svg = def.svg_inner;
         out.shapes.push_back(std::move(s));
       } break;
       default:
@@ -595,15 +614,141 @@ TexOutcome tex_render_standalone(const std::string& tex, bool ps, const TexRende
   return out;
 }
 
-bool tex_typeset_label(const std::string& tex, float size_bp, Label& label, std::string& error) {
+
+TexOutcome tex_render_line(const std::string& line, bool ps, const TexRenderOptions& opts,
+                           const std::vector<InlineImageDef>& images) {
+  TexOutcome out;
+  if (!g_tex.inited) {
+    out.error = "MicroTeX engine is not initialized";
+    return out;
+  }
+  if (ps) {
+    out.error = "inline figure lines currently support SVG output only";
+    return out;
+  }
+  try {
+    std::unordered_map<std::string, const InlineImageDef*> by_name;
+    for (const auto& im : images) by_name[im.name] = &im;
+
+    std::vector<InlineImageDef> resolved;
+    std::string processed;
+    processed.reserve(line.size() + 256);
+    const std::string macro = "\\mpfig{";
+    size_t pos = 0;
+    int occurrence = 0;
+    for (;;) {
+      const size_t at = line.find(macro, pos);
+      if (at == std::string::npos) {
+        processed.append(line, pos, std::string::npos);
+        break;
+      }
+      processed.append(line, pos, at - pos);
+      const size_t start = at + macro.size();
+      const size_t end = line.find('}', start);
+      if (end == std::string::npos) {
+        out.error = "unterminated \\mpfig{...} in line";
+        return out;
+      }
+      std::string name = line.substr(start, end - start);
+      // trim whitespace around the name
+      size_t a = 0, b = name.size();
+      while (a < b && (name[a] == ' ' || name[a] == '\t' || name[a] == '\n')) ++a;
+      while (b > a && (name[b - 1] == ' ' || name[b - 1] == '\t' || name[b - 1] == '\n')) --b;
+      name = name.substr(a, b - a);
+      auto it = by_name.find(name);
+      if (it == by_name.end()) {
+        out.error = "unknown inline figure: " + name;
+        return out;
+      }
+      InlineImageDef def = *it->second;
+      float scale = def.scale;
+      if (!(scale > 0.0f)) scale = 1.0f;
+      char ref[64];
+      std::snprintf(ref, sizeof(ref), "mpinline%d", occurrence);
+      const std::string ref_s(ref);
+      // Give clip-path ids inside the embedded SVG unique names per occurrence.
+      const std::string old_id = "mpclip";
+      const std::string new_id = ref_s + "clip";
+      size_t p = 0;
+      while ((p = def.svg_inner.find(old_id, p)) != std::string::npos) {
+        def.svg_inner.replace(p, old_id.size(), new_id);
+        p += new_id.size();
+      }
+      resolved.push_back(std::move(def));
+      const InlineImageDef& stored = resolved.back();
+      char g[160];
+      std::snprintf(g, sizeof(g), "\\vcenter{\\gmgraphics{%s}{%.4f}{%.4f}}",
+                    ref_s.c_str(), stored.natural_w * scale, stored.natural_h * scale);
+      processed += g;
+      pos = end + 1;
+      occurrence++;
+    }
+
+    std::unordered_map<std::string, const InlineImageDef*> by_ref;
+    for (size_t i = 0; i < resolved.size(); i++) {
+      char ref[64];
+      std::snprintf(ref, sizeof(ref), "mpinline%zu", i);
+      by_ref[ref] = &resolved[i];
+    }
+
+    std::unique_ptr<Render> render(MicroTeX::parse(
+        processed, opts.width, opts.size, opts.size / 3.0f, 0xFF000000u, true,
+        OverrideTeXStyle{false, TexStyle::text}, "", "", InputMode::mixed));
+    for (const auto& d : front::lastDiagnostics().items()) {
+      out.warnings.push_back(std::to_string(d.span.line) + ":" +
+                             std::to_string(d.span.col) + ": " + d.message);
+    }
+    if (!render) {
+      out.error = "nothing to draw";
+      return out;
+    }
+    Graphics2D_Recorder recorder;
+    render->draw(recorder, 0, 0);
+    const float width = static_cast<float>(render->getWidth());
+    const float height = static_cast<float>(render->getHeight());
+    const float depth = static_cast<float>(render->getDepth());
+    const float ascent = height - depth;
+    const ShapeList shapes = records_to_shapes_full(recorder.records(), ascent, &by_ref);
+    const float pad = opts.size / 4.0f;
+    const float page_w = width + 2.0f * pad;
+    const float page_h = height + 2.0f * pad;
+    char buf[512];
+    std::string s;
+    std::snprintf(buf, sizeof(buf),
+                  "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%.3f\" height=\"%.3f\" "
+                  "viewBox=\"0 0 %.3f %.3f\">\n",
+                  page_w, page_h, page_w, page_h);
+    s += buf;
+    if (!opts.background.empty()) {
+      s += "<rect x=\"0\" y=\"0\" width=\"" + std::to_string(page_w) + "\" height=\"" +
+           std::to_string(page_h) + "\" fill=\"" + opts.background + "\"/>\n";
+    }
+    std::snprintf(buf, sizeof(buf), "<g transform=\"translate(%.3f,%.3f) scale(1,-1)\">\n",
+                  pad, pad + ascent);
+    s += buf;
+    append_svg_shapes(s, shapes);
+    s += "</g>\n</svg>\n";
+    out.data = std::move(s);
+    out.ok = true;
+  } catch (const std::exception& e) {
+    out.error = e.what();
+  }
+  return out;
+}
+
+bool tex_typeset_label(const std::string& tex, float size_bp, int mode, Label& label,
+                       std::string& error) {
   if (!g_tex.inited) {
     error = "MicroTeX engine is not initialized";
     return false;
   }
   try {
+    const InputMode input_mode = mode == 1 ? InputMode::mixed
+                               : mode == 2 ? InputMode::document
+                                           : InputMode::math;
     std::unique_ptr<Render> render(MicroTeX::parse(
         tex, 0.0f, size_bp, size_bp / 3.0f, 0xFF000000u, true,
-        OverrideTeXStyle{false, TexStyle::text}, "", "", InputMode::math));
+        OverrideTeXStyle{false, TexStyle::text}, "", "", input_mode));
     if (!render) {
       error = "MicroTeX produced no render for label";
       return false;

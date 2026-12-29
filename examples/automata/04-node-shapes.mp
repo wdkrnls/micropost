@@ -1,0 +1,22 @@
+% Node shapes: circle, boxed, fixedbox, roundbox, roundfixedbox, diamond, triangles.
+input automata;
+beginfig(1);
+  size := 14;
+  spacing := (72,60);
+  boxmargin := 6;
+  fixedboxwidth := 34;
+  fixedboxheight := 24;
+  matrix.s(2,5);
+  node.s[0][0](btex $C$ etex);
+  with shape(boxed) node.s[0][1](btex $B$ etex);
+  with shape(fixedbox) node.s[0][2](btex $F$ etex);
+  with shape(roundbox) node.s[0][3](btex $R$ etex);
+  with shape(roundfixedbox) node.s[0][4](btex $Q$ etex);
+  with shape(diamond) node.s[1][0](btex $D$ etex);
+  with size(17) with shape(utriangle) node.s[1][1](btex $U$ etex);
+  with size(17) with shape(ltriangle) node.s[1][2](btex $L$ etex);
+  with size(17) with shape(btriangle) node.s[1][3](btex $B$ etex);
+  with size(17) with shape(rtriangle) node.s[1][4](btex $T$ etex);
+  label.top(textext("Node shapes") scaled 0.8, (72, 62));
+endfig;
+end;

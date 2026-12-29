@@ -3,11 +3,12 @@
 //   micropost-cli tex   [options] "LATEX"            out.svg|out.ps
 //   micropost-cli mp    [options] input.mp           out.svg|out.ps
 //   micropost-cli figure [options] input.mp          out.svg|out.ps
+//   micropost-cli line [options] --setup FILE --fig NAME=FILE ... LINE.txt OUT.svg
 //   micropost-cli sample                             list built-in examples
 //
 // Options: --res DIR  --format svg|ps  --size N  --width N
 //          --mode math|mixed|document  --display  --background COLOR
-//          --output FILE (with --sample)
+//          --setup FILE  --fig NAME=FILE  --scale N (for "line")
 
 #include <cstdio>
 #include <cstdlib>
@@ -67,9 +68,11 @@ bool writeFile(const std::string& path, const std::string& data) {
 int usage() {
   std::fprintf(stderr,
     "usage: micropost-cli <tex|mp|figure> [options] INPUT OUT.{svg,ps}\n"
+    "       micropost-cli line [options] --setup SETUP.mp --fig NAME=SNIPPET.mp ... LINE OUT.svg\n"
     "       micropost-cli sample [--output FILE]\n"
     "options: --res DIR  --format svg|ps  --size N  --width N\n"
-    "         --mode math|mixed|document  --display  --background COLOR\n");
+    "         --mode math|mixed|document  --display  --background COLOR\n"
+    "         --setup FILE  --fig NAME=FILE  --scale N (inline figures, line mode)\n");
   return 2;
 }
 
@@ -81,7 +84,9 @@ int main(int argc, char** argv) {
   if (command == "-h" || command == "--help" || command == "help") return usage();
 
   std::string res, format = "svg", mode = "math", background, output;
-  float size = 0, width = 0;
+  std::string setup_path;
+  std::vector<std::string> fig_specs;
+  float size = 0, width = 0, inline_scale = 1.0f;
   bool display = false;
   std::vector<std::string> positional;
 
@@ -99,6 +104,9 @@ int main(int argc, char** argv) {
     else if (a == "--background") background = next();
     else if (a == "--display") display = true;
     else if (a == "--output") output = next();
+    else if (a == "--setup") setup_path = next();
+    else if (a == "--fig") fig_specs.push_back(next());
+    else if (a == "--scale") inline_scale = std::strtof(next().c_str(), nullptr);
     else if (a == "--help" || a == "-h") return usage();
     else positional.push_back(a);
   }
@@ -128,6 +136,67 @@ int main(int argc, char** argv) {
       const std::string target = output.empty() ? "sample.svg" : output;
       if (!writeFile(target, std::string(data, len))) rc = 1;
       else std::fprintf(stderr, "wrote %s (%zu bytes)\n", target.c_str(), len);
+      micropost_free(data);
+    }
+    micropost_shutdown();
+    return rc;
+  }
+
+  if (command == "line") {
+    if (positional.size() != 2) return usage();
+    const std::string input = positional[0];
+    const std::string outpath = positional[1];
+    std::string source;
+    {
+      std::ifstream check(input, std::ios::binary);
+      if (check) {
+        std::ostringstream ss;
+        ss << check.rdbuf();
+        source = ss.str();
+      } else if (input != "-") {
+        source = input;  // a literal line when the first argument is not a file
+      } else {
+        source = readFile(input);
+      }
+    }
+    const std::string setup = setup_path.empty() ? std::string() : readFile(setup_path);
+    std::vector<std::string> names, snippets;
+    for (const auto& spec : fig_specs) {
+      const size_t eq = spec.find('=');
+      if (eq == std::string::npos || eq == 0 || eq + 1 >= spec.size()) {
+        std::fprintf(stderr, "micropost-cli: --fig wants NAME=FILE (got %s)\n", spec.c_str());
+        micropost_shutdown();
+        return 2;
+      }
+      names.push_back(spec.substr(0, eq));
+      const std::string path = spec.substr(eq + 1);
+      std::ifstream f(path, std::ios::binary);
+      if (!f) {
+        std::fprintf(stderr, "micropost-cli: cannot read inline snippet %s\n", path.c_str());
+        micropost_shutdown();
+        return 1;
+      }
+      std::ostringstream ss;
+      ss << f.rdbuf();
+      snippets.push_back(ss.str());
+    }
+    std::vector<micropost_inline_figure> figs(names.size());
+    for (size_t i = 0; i < names.size(); i++) {
+      figs[i].name = names[i].c_str();
+      figs[i].metapost = snippets[i].c_str();
+      figs[i].scale = inline_scale;
+    }
+    char* data = nullptr;
+    size_t len = 0;
+    const bool ok = micropost_render_line(source.c_str(), setup.c_str(),
+                                           figs.empty() ? nullptr : figs.data(), figs.size(),
+                                           MICROPOST_SVG, &opts, &data, &len);
+    int rc = 0;
+    if (!ok) {
+      std::fprintf(stderr, "micropost-cli: %s\n", micropost_last_error());
+      rc = 1;
+    } else {
+      if (!writeFile(outpath, std::string(data, len))) rc = 1;
       micropost_free(data);
     }
     micropost_shutdown();

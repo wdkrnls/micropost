@@ -1,0 +1,5 @@
+# name   file
+AB       AB.mp
+AC       AC.mp
+BC       BC.mp
+A        angleA.mp

@@ -39,6 +39,8 @@ extern "C" {
 
 namespace micropost {
 
+extern std::string g_resource_dir;
+
 namespace {
 
 struct Rgb {
@@ -73,6 +75,19 @@ uint32_t argb_of(const Rgb& c) {
     return static_cast<uint32_t>(std::lround(v * 255.0));
   };
   return 0xFF000000u | (ch(c.r) << 16) | (ch(c.g) << 8) | ch(c.b);
+}
+
+// A fill/draw can carry `withprescript "MICROPOST-ALPHA:<a>"` to request
+// transparency (used by the adapted mp-geom2d pseudo-transparency helper).
+uint32_t apply_alpha_prescript(const char* pre, uint32_t argb) {
+  static const char* kAlphaPrefix = "MICROPOST-ALPHA:";
+  const size_t n = std::strlen(kAlphaPrefix);
+  if (pre == nullptr || std::strncmp(pre, kAlphaPrefix, n) != 0) return argb;
+  double a = std::atof(pre + n);
+  if (a < 0) a = 0;
+  if (a > 1) a = 1;
+  const uint32_t alpha = static_cast<uint32_t>(std::lround(a * 255.0));
+  return (argb & 0x00FFFFFFu) | (alpha << 24);
 }
 
 struct PenInfo {
@@ -329,21 +344,50 @@ struct ClipId {
   int value = 0;
 };
 
-void emit_label_svg(std::string& out, const Label& label, const PenInfo& m) {
+bool rgb_is_black(const Rgb& c) {
+  return c.r < 1e-6 && c.g < 1e-6 && c.b < 1e-6;
+}
+
+// MetaPost's `draw <picture> withcolor c` recolours every object of the
+// picture.  Labels arrive as placeholder fills carrying the MicroTeX shapes;
+// if MetaPost assigned a non-black colour to the placeholder, apply it to the
+// label shapes too (coordinates, white player names, red atom annotations...).
+ShapeList recolored_shapes(const ShapeList& in, uint32_t argb) {
+  ShapeList out = in;
+  for (auto& s : out.shapes) {
+    s.fill_argb = argb;
+    s.stroke_argb = argb;
+  }
+  return out;
+}
+
+void emit_label_svg(std::string& out, const Label& label, const PenInfo& m,
+                    bool override_color, uint32_t color) {
   char buf[256];
   std::snprintf(buf, sizeof(buf), "<g transform=\"matrix(%.6f,%.6f,%.6f,%.6f,%.6f,%.6f)\">\n",
                 m.sx, m.rx, m.ry, m.sy, m.tx, m.ty);
   out += buf;
-  append_svg_shapes(out, label.shapes);
+  if (override_color) {
+    const ShapeList shapes = recolored_shapes(label.shapes, color);
+    append_svg_shapes(out, shapes);
+  } else {
+    append_svg_shapes(out, label.shapes);
+  }
   out += "</g>\n";
 }
 
-void emit_label_ps(std::string& out, const Label& label, const PenInfo& m) {
+void emit_label_ps(std::string& out, const Label& label, const PenInfo& m,
+                   bool override_color, uint32_t color) {
   char buf[256];
   std::snprintf(buf, sizeof(buf), "gsave\n[%.6f %.6f %.6f %.6f %.6f %.6f] concat\n",
                 m.sx, m.rx, m.ry, m.sy, m.tx, m.ty);
   out += buf;
-  append_ps_shapes(out, label.shapes);
+  if (override_color) {
+    const ShapeList shapes = recolored_shapes(label.shapes, color);
+    append_ps_shapes(out, shapes);
+  } else {
+    append_ps_shapes(out, label.shapes);
+  }
   out += "grestore\n";
 }
 
@@ -353,18 +397,19 @@ void mp_edge_svg(std::string& out, const mp_edge_object* edge,
     switch (p->type) {
       case mp_fill_code: {
         auto* f = reinterpret_cast<mp_fill_object*>(p);
+        const Rgb col = rgb_from_model(f->color_model, f->color.a_val, f->color.b_val,
+                                       f->color.c_val, f->color.d_val);
+        const uint32_t argb = apply_alpha_prescript(f->pre_script, argb_of(col));
         int id;
         if (label_id_from_prescript(f->pre_script, id) &&
             id >= 0 && static_cast<size_t>(id) < labels.size()) {
           PenInfo m;
           if (label_transform(f->path_p, labels[static_cast<size_t>(id)], m)) {
-            emit_label_svg(out, labels[static_cast<size_t>(id)], m);
+            emit_label_svg(out, labels[static_cast<size_t>(id)], m,
+                           !rgb_is_black(col), argb);
             break;
           }
         }
-        const Rgb col = rgb_from_model(f->color_model, f->color.a_val, f->color.b_val,
-                                       f->color.c_val, f->color.d_val);
-        const uint32_t argb = argb_of(col);
         if (f->pen_p == nullptr) {
           Shape s;
           s.path = mp_path_segments(f->path_p, nullptr);
@@ -411,7 +456,7 @@ void mp_edge_svg(std::string& out, const mp_edge_object* edge,
         auto* f = reinterpret_cast<mp_stroked_object*>(p);
         const Rgb col = rgb_from_model(f->color_model, f->color.a_val, f->color.b_val,
                                        f->color.c_val, f->color.d_val);
-        const uint32_t argb = argb_of(col);
+        const uint32_t argb = apply_alpha_prescript(f->pre_script, argb_of(col));
         PenInfo pi = pen_info(f->path_p, f->pen_p);
         if (pi.elliptical) {
           if (!pen_is_identity(pi)) {
@@ -476,18 +521,19 @@ void mp_edge_ps(std::string& out, const mp_edge_object* edge,
     switch (p->type) {
       case mp_fill_code: {
         auto* f = reinterpret_cast<mp_fill_object*>(p);
+        const Rgb col = rgb_from_model(f->color_model, f->color.a_val, f->color.b_val,
+                                       f->color.c_val, f->color.d_val);
+        const uint32_t argb = apply_alpha_prescript(f->pre_script, argb_of(col));
         int id;
         if (label_id_from_prescript(f->pre_script, id) &&
             id >= 0 && static_cast<size_t>(id) < labels.size()) {
           PenInfo m;
           if (label_transform(f->path_p, labels[static_cast<size_t>(id)], m)) {
-            emit_label_ps(out, labels[static_cast<size_t>(id)], m);
+            emit_label_ps(out, labels[static_cast<size_t>(id)], m,
+                          !rgb_is_black(col), argb);
             break;
           }
         }
-        const Rgb col = rgb_from_model(f->color_model, f->color.a_val, f->color.b_val,
-                                       f->color.c_val, f->color.d_val);
-        const uint32_t argb = argb_of(col);
         if (f->pen_p == nullptr) {
           Shape s;
           s.path = mp_path_segments(f->path_p, nullptr);
@@ -536,7 +582,7 @@ void mp_edge_ps(std::string& out, const mp_edge_object* edge,
         auto* f = reinterpret_cast<mp_stroked_object*>(p);
         const Rgb col = rgb_from_model(f->color_model, f->color.a_val, f->color.b_val,
                                        f->color.c_val, f->color.d_val);
-        const uint32_t argb = argb_of(col);
+        const uint32_t argb = apply_alpha_prescript(f->pre_script, argb_of(col));
         PenInfo pi = pen_info(f->path_p, f->pen_p);
         if (pi.elliptical) {
           if (!pen_is_identity(pi)) {
@@ -598,9 +644,9 @@ double edge_height(const mp_edge_object* e) {
 // ---- rendering all pages of a run -----------------------------------------
 
 std::string export_svg(const std::vector<mp_edge_object*>& edges,
-                       const std::vector<Label>& labels, const std::string& background) {
+                       const std::vector<Label>& labels, const std::string& background,
+                       double margin, double* out_width = nullptr, double* out_height = nullptr) {
   const double gap = 8.0;
-  const double margin = 1.0;
   double max_w = 0.0, total_h = 0.0;
   for (size_t i = 0; i < edges.size(); i++) {
     const double w = edge_width(edges[i]) + 2 * margin;
@@ -640,6 +686,8 @@ std::string export_svg(const std::vector<mp_edge_object*>& edges,
     y_cursor += h + gap;
   }
   out += "</svg>\n";
+  if (out_width != nullptr) *out_width = max_w;
+  if (out_height != nullptr) *out_height = total_h;
   return out;
 }
 
@@ -744,14 +792,23 @@ char* make_text_cb(MP mp, const char* str, size_t len, int mode) {
   if (ctx == nullptr) return dup("");
   if (mode == 1) {
     // verbatimtex...etex is a TeX preamble in classic MetaPost; MicroTeX
-    // needs no preamble, so the block disappears from the figure.
-    return dup("");
+    // needs no preamble.  Returning NULL tells mplib not to inject a script.
+    return nullptr;
   }
-  const std::string tex = trim(std::string(str, len));
+  std::string tex = trim(std::string(str, len));
+  // textext()/TEX() in micropost.mp prefix their argument with this marker to
+  // ask for MicroTeX's mixed prose+math mode instead of pure math mode.
+  static const char* kMixedPrefix = "%%micropost-mixed%%";
+  const size_t prefix_len = std::strlen(kMixedPrefix);
+  int input_mode = 0;
+  if (tex.compare(0, prefix_len, kMixedPrefix) == 0) {
+    input_mode = 1;
+    tex = trim(tex.substr(prefix_len));
+  }
   if (tex.empty()) return dup("nullpicture");
   Label label;
   std::string err;
-  if (!tex_typeset_label(tex, ctx->label_size_bp, label, err)) {
+  if (!tex_typeset_label(tex, ctx->label_size_bp, input_mode, label, err)) {
     std::fprintf(stderr, "micropost: label typesetting failed: %s\n", err.c_str());
     return dup("nullpicture");
   }
@@ -787,14 +844,81 @@ bool mplib_init(const std::string& res_dir, std::string& error) {
 
 void mplib_shutdown() {}
 
-MpOutcome mplib_render(const std::string& source, bool ps, const MpRenderOptions& opts) {
+namespace {
+
+
+// Remove top-level verbatimtex...etex blocks.  MicroPost has no TeX
+// preamble (MicroTeX's packages are built in), and mplib's non-interactive
+// preprocessing of verbatimtex can disturb the input state for the next btex.
+std::string strip_verbatimtex(const std::string& src) {
+  std::string out;
+  out.reserve(src.size());
+  size_t i = 0;
+  const size_t n = src.size();
+  bool in_string = false;
+  bool in_comment = false;
+  auto is_letter = [](char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+  };
+  while (i < n) {
+    const char c = src[i];
+    if (in_comment) {
+      out.push_back(c);
+      i++;
+      if (c == '\n') in_comment = false;
+      continue;
+    }
+    if (in_string) {
+      out.push_back(c);
+      i++;
+      if (c == '"') in_string = false;
+      continue;
+    }
+    if (c == '%') {
+      in_comment = true;
+      out.push_back(c);
+      i++;
+      continue;
+    }
+    if (c == '"') {
+      in_string = true;
+      out.push_back(c);
+      i++;
+      continue;
+    }
+    const bool word_start = (i == 0 || !is_letter(src[i - 1]));
+    if (word_start && src.compare(i, 11, "verbatimtex") == 0 &&
+        (i + 11 >= n || !is_letter(src[i + 11]))) {
+      size_t j = i + 11;
+      while (j < n) {
+        const bool prev_ws = (j == 0 || src[j - 1] == ' ' || src[j - 1] == '\t' ||
+                              src[j - 1] == '\n' || src[j - 1] == '\r');
+        if (prev_ws && src.compare(j, 4, "etex") == 0 &&
+            (j + 4 >= n || !is_letter(src[j + 4]))) {
+          j += 4;
+          break;
+        }
+        j++;
+      }
+      // Preserve newlines so any line-oriented diagnostics stay in step.
+      for (size_t k = i; k < j; k++) {
+        if (src[k] == '\n') out.push_back('\n');
+      }
+      out.push_back(' ');
+      i = j;
+      continue;
+    }
+    out.push_back(c);
+    i++;
+  }
+  return out;
+}
+
+MpOutcome run_mp_render(const std::string& source, bool ps, const MpRenderOptions& opts,
+                        double margin, double* out_w, double* out_h) {
   MpOutcome out;
   MpContext ctx;
-  {
-    // res_dir is remembered through a static set by the C API layer.
-    extern std::string g_resource_dir;
-    ctx.res_dir = g_resource_dir;
-  }
+  ctx.res_dir = g_resource_dir;
   if (opts.label_size_pt > 0) ctx.label_size_bp = opts.label_size_pt * 72.0f / 72.27f;
 
   MP_options* opt = mp_options();
@@ -805,6 +929,7 @@ MpOutcome mplib_render(const std::string& source, bool ps, const MpRenderOptions
   opt->noninteractive = 1;
   opt->extensions = 1;
   opt->ini_version = 0;
+  opt->halt_on_error = 1;
   opt->mem_name = const_cast<char*>("plain");
   opt->math_mode = mp_math_scaled_mode;
   opt->error_line = 79;
@@ -822,7 +947,9 @@ MpOutcome mplib_render(const std::string& source, bool ps, const MpRenderOptions
     return out;
   }
 
-  std::string src = source;
+  // Load the compatibility prelude (textext, TEX, ...) before user code.
+  std::string src = "input micropost;\n";
+  src += strip_verbatimtex(source);
   const int status = mp_execute(mp, const_cast<char*>(src.c_str()), src.size());
 
   mp_run_data* run = mp_rundata(mp);
@@ -857,7 +984,7 @@ MpOutcome mplib_render(const std::string& source, bool ps, const MpRenderOptions
   }
 
   if (!ps) {
-    out.data = export_svg(edges, ctx.labels, opts.background);
+    out.data = export_svg(edges, ctx.labels, opts.background, margin, out_w, out_h);
   } else {
     out.data = export_ps(edges, ctx.labels, opts.background);
   }
@@ -865,6 +992,43 @@ MpOutcome mplib_render(const std::string& source, bool ps, const MpRenderOptions
 
   for (mp_edge_object* e : edges) mp_gr_toss_objects(e);
   mp_finish(mp);
+  return out;
+}
+
+}  // namespace
+
+MpOutcome mplib_render(const std::string& source, bool ps, const MpRenderOptions& opts) {
+  return run_mp_render(source, ps, opts, 1.0, nullptr, nullptr);
+}
+
+MpInlineResult mplib_render_inline_figure(const std::string& setup, const std::string& snippet,
+                                          float label_size_pt) {
+  MpInlineResult out;
+  std::string src = setup;
+  src += "\npicture mpinlinefig;\nmpinlinefig := image(\n";
+  src += "  if known byrneLoaded: startOffspringPictureMode; fi;\n";
+  src += snippet;
+  src += "\n  if known byrneLoaded: stopOffspringPictureMode; fi;\n";
+  src += ");\nbeginfig(1);\n  draw mpinlinefig;\nendfig;\n";
+  MpRenderOptions ro;
+  if (label_size_pt > 0) ro.label_size_pt = label_size_pt;
+  double w = 0.0, h = 0.0;
+  MpOutcome res = run_mp_render(src, false, ro, 0.0, &w, &h);
+  if (!res.ok) {
+    out.error = res.error;
+    return out;
+  }
+  const std::string& svg = res.data;
+  const size_t open_end = svg.find('>');
+  const size_t close = svg.rfind("</svg>");
+  if (open_end == std::string::npos || close == std::string::npos || close <= open_end) {
+    out.error = "could not parse inline MetaPost SVG";
+    return out;
+  }
+  out.svg_inner = svg.substr(open_end + 1, close - (open_end + 1));
+  out.width = w;
+  out.height = h;
+  out.ok = true;
   return out;
 }
 

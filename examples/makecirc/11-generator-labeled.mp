@@ -1,0 +1,30 @@
+% Circuit 11 (generator-labeled) from makecirc's ejemplos.mp
+input makecirc;
+initlatex("\usepackage{amsmath,amssymb}");
+beginfig(11);
+	generator.a(origin,90,"E_g","500 V");
+	resistor.a(G.a.B,normal,90,"R_a","");
+	current.a(G.a.D+(2mm,-1cm),0,"I_a","");
+	junction.A(i.a.d+(2mm,0),"A")(top);
+	current.s(J.A+(4mm,0),0,"I_s","");
+	resistor.s(i.s.d,normal,0,"R_s","");
+	junction.B(R.s.r+(2mm,0),"B")(top);
+	current.d(J.A+(4mm,-1cm),0,"I_d","54 A");
+	resistor.d(i.d.d,variable,0,"R_d","");
+	current.f(J.B+(2mm,5mm),90,"I_f","");
+	current.L(J.B+(1cm,0),0,"I_L","");
+	resistor.L(i.L.d+(1cm,1.25cm),normal,90,"R_L","");
+	resistor.f(i.f.d+(0,2mm),normal,90,"","");
+	resistor.F(R.f.r,variable,90,"","");
+	wire(R.F.r,R.a.r,rlsq);
+	wire(R.F.r,R.L.r,rlsq);
+	wire(R.L.l,J.B,udsq);
+	wire(J.B+(2mm,0),R.f.l,nsq);
+	wire(J.B,R.d.r,udsq);
+	wire(R.d.l,J.A,rlsq);
+	wire(J.A,R.s.l,nsq);
+	wire(R.s.r,J.B,nsq);
+	wire(J.A,G.a.D,rlsq);
+	puttext("$R_f$",R.f.r-(5mm,0));
+endfig;
+bye

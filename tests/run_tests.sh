@@ -69,6 +69,40 @@ EOF
 "$CLI" mp --format ps "$OUT/multi.mp" "$OUT/multi.ps" || fail=1
 check grep -q '%%Pages: 2' "$OUT/multi.ps"
 
+# The micropost prelude: textext/TEX use MicroTeX mixed prose+math mode,
+# and a MICROPOST-ALPHA prescript gives vector transparency in SVG.
+cat > "$OUT/mixedtext.mp" <<'EOF'
+beginfig(1);
+  draw (0,0)--(3cm,0);
+  label.top(textext("Plain words $x^2$"), (1.5cm,0));
+  label.bot("Plain MetaPost string label", (1.5cm,0));
+  fill fullcircle scaled 1cm withcolor red
+    withprescript "MICROPOST-ALPHA:0.5";
+  label.top(TEX("\(\alpha+\beta\)"), (2.5cm,1.5cm));
+endfig;
+end;
+EOF
+"$CLI" figure "$OUT/mixedtext.mp" "$OUT/mixedtext.svg" || fail=1
+check grep -q 'fill="#ff0000" fill-opacity="0.502"' "$OUT/mixedtext.svg"
+check grep -q 'fill="#000000"' "$OUT/mixedtext.svg"
+
+# The adapted mp-geom2d library is available from the embedded resources.
+cat > "$OUT/geom2d_smoke.mp" <<'EOF'
+input geom2d;
+gddU := 0.5cm;
+beginfig(1);
+  A = Point(0,0); B = Point(4,0); C = Point(1,3);
+  T = Triangle(A,B,C);
+  gddFill T withcolor AliceBlue;
+  gddDraw T withcolor MidnightBlue;
+  gddLabel.top(textext("$C$"), C);
+  gddLabel.bot(textext("Base $AB$"), Milieu(A,B));
+endfig;
+end;
+EOF
+"$CLI" figure "$OUT/geom2d_smoke.mp" "$OUT/geom2d_smoke.svg" || fail=1
+check grep -q 'stroke="#191970"' "$OUT/geom2d_smoke.svg"
+
 # Parse SVG as XML and check no placeholder markers leak through.
 for f in "$OUT"/*.svg; do
   if has_cmd python3; then

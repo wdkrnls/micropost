@@ -311,3 +311,11 @@
 \RequirePackage{tensor}
 \RequirePackage{katex}
 \RequirePackage{unicode-math}
+
+% MicroPost compatibility: helpers that makecirc defines through latex.mp's
+% LaTeX preamble.  MicroTeX needs no preamble, so they live here instead.
+\newcommand{\kohm}{\ensuremath{\,\mathrm{k}\Omega}}
+\newcommand{\modarg}[2]{\ensuremath{#1/\!#2^\circ}}
+
+% MicroPost compatibility: Byrne's point-label helper
+\newcommand{\pointlabel}[1]{\textup{\textsf{#1}}}

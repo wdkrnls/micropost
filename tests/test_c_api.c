@@ -45,6 +45,22 @@ int main(void) {
                    "beginfig(1); draw (0,0)--(2cm,0); "
                    "label.top(btex $x^2$ etex, (1cm,0)); endfig; end;");
 
+  /* Inline MetaPost figure spliced into one mixed prose/math line. */
+  {
+    micropost_inline_figure fig;
+    fig.name = "seg";
+    fig.metapost = "draw (0,0)--(1cm,0) withpen pencircle scaled 2bp withcolor red;";
+    fig.scale = 0.4f;
+    char* line = NULL;
+    size_t line_len = 0;
+    expect(micropost_render_line("See $\\mpfig{seg}$ here.", "", &fig, 1,
+                                 MICROPOST_SVG, NULL, &line, &line_len),
+           "inline figure line renders");
+    expect(line != NULL && strstr(line, "<svg x=\"0\" y=\"0\"") != NULL,
+           "inline figure embedded in line SVG");
+    micropost_free(line);
+  }
+
   /* A reused engine after shutdown: an Emacs module may be unloaded/reloaded. */
   micropost_shutdown();
   if (!micropost_init(NULL)) {

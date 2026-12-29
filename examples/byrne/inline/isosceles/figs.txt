@@ -1,0 +1,12 @@
+# name   file
+AB       AB.mp
+AC       AC.mp
+AD       AD.mp
+AE       AE.mp
+BD       BD.mp
+CE       CE.mp
+BE       BE.mp
+CD       CD.mp
+BAC      BAC.mp
+fig1     fig1.mp
+fig2     fig2.mp

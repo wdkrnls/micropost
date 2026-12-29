@@ -73,6 +73,31 @@ int micropost_render(const char* source, micropost_format format,
                      const micropost_options* options,
                      char** out_data, size_t* out_len);
 
+/* One inline MetaPost figure for micropost_render_line.  `name` is what the
+ * line refers to with \mpfig{name}; `metapost` is the MetaPost code drawing
+ * the excerpt.  `scale` multiplies the natural size (0 or 1 = natural). */
+typedef struct micropost_inline_figure {
+  const char* name;
+  const char* metapost;
+  float scale;
+} micropost_inline_figure;
+
+/* Render one mixed prose/math line with inline MetaPost figures spliced in.
+ *
+ * `tex` uses MicroTeX mixed mode (prose with $...$ / \(...\) and \mpfig{name}
+ * references).  `setup_metapost` is executed before each inline snippet and
+ * normally defines the main figure state (e.g. `input byrne;` + points/lines
+ * and synonyms).  Each snippet is drawn in that state and embedded at the
+ * position of its \mpfig{name} reference, vertically centred on the math axis.
+ * SVG output only for now. */
+int micropost_render_line(const char* tex,
+                          const char* setup_metapost,
+                          const micropost_inline_figure* figures,
+                          size_t figure_count,
+                          micropost_format format,
+                          const micropost_options* options,
+                          char** out_data, size_t* out_len);
+
 /* Free data returned by the render functions. */
 void micropost_free(void* data);
 

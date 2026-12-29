@@ -154,6 +154,16 @@ std::string ps_path_ops(const std::vector<Segment>& path) {
 
 void append_svg_shapes(std::string& out, const ShapeList& list) {
   for (const auto& shape : list.shapes) {
+    if (shape.image) {
+      out += "<g transform=\"translate(" + num(shape.image_x) + "," +
+             num(shape.image_y + shape.image_h) + ") scale(1,-1)\">\n";
+      out += "<svg x=\"0\" y=\"0\" width=\"" + num(shape.image_w) + "\" height=\"" +
+             num(shape.image_h) + "\" viewBox=\"0 0 " + num(shape.image_vw) + " " +
+             num(shape.image_vh) + "\" preserveAspectRatio=\"none\">\n";
+      out += shape.image_svg;
+      out += "\n</svg>\n</g>\n";
+      continue;
+    }
     if (shape.path.empty()) continue;
     const std::string d = svg_path_data(shape.path);
     if (shape.fill) {
@@ -191,6 +201,7 @@ void append_svg_shapes(std::string& out, const ShapeList& list) {
 
 void append_ps_shapes(std::string& out, const ShapeList& list) {
   for (const auto& shape : list.shapes) {
+    if (shape.image) continue;  // inline MetaPost figures are currently SVG-only
     if (shape.path.empty()) continue;
     if (shape.fill) append_ps_paint(out, shape, true);
     if (shape.stroke) append_ps_paint(out, shape, false);
