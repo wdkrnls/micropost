@@ -1,0 +1,245 @@
+MicroPost — Third-Party Notices
+===============================
+
+MicroPost itself is distributed under the GNU General Public License,
+version 3 or later (GPL-3.0-or-later); see LICENSE.
+
+This file records the authors and licences of the third-party libraries,
+fonts, MetaPost packages, and other supporting materials bundled in this
+repository or embedded into the MicroPost library/module.  The original
+licence files are kept alongside the corresponding sources where available.
+
+Vendored engines and libraries
+------------------------------
+
+MicroTeX 0.1.0 fork
+  Location: third_party/MicroTeX/
+            resources/tex/ (LaTeX support files, copied from the fork's res/tex)
+  Authors:  Nano Michael and the MicroTeX contributors (upstream
+            NanoMichael/MicroTeX, openmath branch commit 086f4eb,
+            2024-08-05); fork changes by Alim Dayim (gridmicrotex).
+  Licence:  MIT License, Copyright (c) 2020 Nano Michael.
+  Text:     third_party/MicroTeX/LICENSE
+  Notes:    The bundled files in resources/tex/ are the fork's own LaTeX
+            package/prelude implementations (used with MicroTeX's LaTeX
+            front end), with MicroPost-specific additions in prelude.tex.
+
+MetaPost / mplib 3.00
+  Location: third_party/mplib/ (generated C sources from MetaPost 3.00)
+  Authors:  MetaPost was created by John D. Hobby (AT&T), based on
+            Donald E. Knuth's METAFONT.  mplib and the MetaPost sources
+            have been maintained by Taco Hoekwater, Luigi Scarso, and the
+            MetaPost / TeX Live developers.  lmplib.c is Copyright 2012
+            Taco Hoekwater (LuaTeX).
+  Licence:  The original MetaPost WEB sources are stated to be in the
+            public domain (see mp.w / mpost.w headers and the MetaPost
+            README).  The mplib distribution is released under the GNU
+            Lesser General Public License, version 3 or later
+            (LGPL-3.0-or-later).  Upstream also ships a COPYING file
+            containing GPL-2.0.
+  Text:     third_party/mplib/COPYING.LESSER (LGPL-3.0);
+            third_party/mplib/COPYING (GPL-2.0, as shipped upstream)
+  Notes:    third_party/mplib/stubs.c and third_party/mplib/w2c/config.h
+            are MicroPost integration files, not upstream files.
+
+  decNumber / decContext (inside third_party/mplib/)
+    Files:    decNumber.c, decNumber.h, decNumberLocal.h, decContext.c,
+              decContext.h
+    Author:   Mike Cowlishaw, IBM Corporation.
+    Licence:  ICU License, ICU 1.8.1 and later.
+              Copyright (c) IBM Corporation, 2000, 2010.
+              All rights reserved.
+    Notes:    The licence notice is in each source/header file.
+
+  pyavl (inside third_party/mplib/)
+    Files:    avl.c, avl.h (adapted by MetaPost as a derivative of PyAVL)
+    Author:   Richard McGraw (PyAVL).
+    Licence:  Public domain.
+    Notes:    The files carry the "pyavl" header; MetaPost's NEWS notes
+              the switch to a derivative of PyAVL.
+
+MetaPost base macros
+  Location: resources/metapost/plain.mp, boxes.mp, graph.mp, format.mp,
+            marith.mp, sarith.mp, string.mp, TEX.mp, texnum.mp, troffnum.mp
+  Authors:  MetaPost distribution by John D. Hobby and the MetaPost /
+            TeX Live maintainers (file ids show Taco Hoekwater and
+            Karl Berry contributions).
+  Licence:  Public domain (marked in each file's header).
+
+Bundled MetaPost libraries and data
+-----------------------------------
+
+automata.mp 0.3
+  Location: resources/metapost/automata.mp, LICENSE.automata
+  Author:   Gabriele Puppis.
+  Licence:  LaTeX Project Public License (LPPL), as stated in the
+            upstream README (LICENSE.automata).
+  Coverage: MetaPost macros for finite-state machines, trees, and labelled
+            graphs; also the upstream example under examples/automata/.
+
+byrne.mp 0.2.5
+  Location: resources/metapost/byrne.mp, LICENSE.byrne
+  Author:   Sergey Slyusarev.
+  Licence:  GNU General Public License, version 3 or later
+            (GPL-3.0-or-later).
+  Coverage: Oliver Byrne-style coloured geometry macros.
+
+fiziko.mp 0.3.0
+  Location: resources/metapost/fiziko.mp, LICENSE.fiziko
+  Author:   Sergey Slyusarev.
+  Licence:  GNU General Public License, version 3 or later
+            (GPL-3.0-or-later).
+
+mp-geom2d 1.4 (2025/12/03)
+  Location: resources/metapost/geom2d*.mp, README.geom2d.md,
+            LICENSE.geom2d, K001-1.dat, K001-2.dat
+  Authors:  Jean-Michel Sarlat and Maxime Chupin.
+  Licence:  LaTeX Project Public License, version 1.3c or later
+            (LPPL-1.3c-or-later).
+  Coverage: 2-D geometry macros and the K001 data files; the curated
+            examples under examples/mp-geom2d/ are from the same package.
+
+hatching.mp 0.11
+  Location: resources/metapost/hatching.mp, LICENSE.hatching
+  Author:   B. Jackowski (BOP, Gdańsk, Poland).
+  Licence:  Public domain (no copyright, copyleft, or other restrictions).
+
+makecirc 1.1
+  Location: resources/metapost/makecirc.mp, LICENSE.makecirc
+  Author:   GS Bustamante Argañaraz.
+  Licence:  LaTeX Project Public License, version 1.2 or later
+            (LPPL-1.2-or-later), as stated in the header of makecirc.mp.
+  Notes:    LICENSE.makecirc is the upstream README.  resources/metapost/
+            latex.mp is MicroPost's own compatibility shim for the classic
+            latex.mp API originally written by JL Diaz.
+
+mcf2graph 5.34 (2026-12-28)
+  Location: resources/metapost/mcf2graph.mp, main_lib.mcf, template_lib.mcf,
+            CHANGELOG.mcf2graph, LICENSE.mcf2graph
+  Author:   Akira Yamaji.
+  Licence:  MIT License, Copyright (c) 2013-2026 Akira Yamaji.
+  Coverage: Molecular-structure macros and the main/template MCF libraries;
+            examples/mcf2graph/ uses the same package.
+
+mpchess 0.9 (2024/12/16)
+  Location: resources/metapost/mpchess.mp, mpchess-chessboard.mp,
+            mpchess-fen.mp, mpchess-pgn.mp, mpchess-pieces.mp,
+            README.mpchess.md, LICENSE.mpchess
+  Author:   Maxime Chupin.
+  Licence:  LaTeX Project Public License, version 1.3c or later
+            (LPPL-1.3c-or-later), except for the cburnett piece set below.
+
+  mpchess-cburnett.mp
+    Location: resources/metapost/mpchess-cburnett.mp
+    Author:   cburnett chess piece set (Colin M.L. Burnett), via Lichess.
+    Licence:  GNU General Public License, version 2 or later
+              (GPL-2.0-or-later), as stated in the file header and in the
+              mpchess README.
+
+  mpchess-skak.mp
+    Location: resources/metapost/mpchess-skak.mp
+    Authors:  skak30.mf / skakbase.mf originally by Piet Tutelaers,
+              modified by Torben Hoffmann; adapted to MetaPost for mpchess.
+    Licence:  LaTeX Project Public License (the skak package is distributed
+              under LPPL 1.3c; see https://ctan.org/pkg/skak).
+
+MicroPost-authored compatibility files
+  Location: resources/metapost/micropost.mp, latex.mp, svgnames.mp
+  Notes:    These are part of MicroPost, not third-party packages.
+            latex.mp follows the API of JL Diaz's original latex.mp but is
+            a MicroPost implementation using MicroTeX's textext().
+
+Fonts and font-related resources
+--------------------------------
+
+Latin Modern Math 1.959
+  Location: resources/fonts/lm-math/latinmodern-math.otf
+  Authors:  Bogusław Jackowski, Piotr Strzelczyk, Piotr Pianowski
+            (on behalf of TeX Users Groups).
+  Licence:  GUST Font License (GFL), an LPPL-based licence; Copyright
+            2012-2014 Bogusław Jackowski, Piotr Strzelczyk, Piotr Pianowski.
+  Text:     third_party/MicroTeX/res/lm-math/README
+
+Fira Math
+  Location: resources/fonts/firamath/FiraMath-Regular.otf
+  Author:   Xiangdong Zeng; fork of FiraSans and FiraGO by bBoxType.
+  Licence:  SIL Open Font License, version 1.1;
+            Copyright (C) 2018-2020 Xiangdong Zeng.
+  Text:     third_party/MicroTeX/res/firamath/README.md
+
+XITS
+  Location: resources/fonts/xits/XITS-{Regular,Bold,Italic,BoldItalic}.otf
+  Authors:  Khaled Hosny, Alif Type and contributors; based on STIX fonts
+            by the STI Pub Companies (AIP, ACS, AMS, APS, Elsevier, IEEE),
+            with contributions from MicroPress, Elsevier, (URW)++ Design &
+            Development, and Daniel Benjamin Miller.
+  Licence:  SIL Open Font License, version 1.1.
+  Text:     third_party/MicroTeX/res/xits/OFL.txt,
+            third_party/MicroTeX/res/xits/README.txt,
+            third_party/MicroTeX/res/xits/FONTLOG.txt
+
+Additional assets in the vendored MicroTeX tree (not embedded in
+MicroPost's own resource cache):
+  TeX Gyre DejaVu Math
+    Location: third_party/MicroTeX/res/tex-gyre/
+    Authors:  Bogusław Jackowski, Piotr Strzelczyk, Piotr Pianowski;
+              based on Bitstream/DejaVu fonts (DejaVu changes public domain).
+    Licence:  GUST Font License (GFL).
+    Text:     third_party/MicroTeX/res/tex-gyre/README-TeX-Gyre-DejaVu-Math.txt
+  Twemoji Mozilla
+    Location: third_party/MicroTeX/res/twemoji/
+    Authors:  Twemoji art by Twitter, Inc. and other contributors;
+              Mozilla code by the Mozilla Foundation.
+    Licence:  Emoji art CC-BY 4.0; Mozilla code Apache-2.0.
+    Text:     third_party/MicroTeX/res/twemoji/LICENSE.md
+
+Upstream examples and derived examples
+--------------------------------------
+
+The curated example directories under examples/ contain material derived
+from the corresponding upstream packages:
+
+  examples/mp-geom2d/   mp-geom2d 1.4 by Jean-Michel Sarlat and
+                        Maxime Chupin; LPPL-1.3c-or-later.
+  examples/mcf2graph/   mcf2graph 5.34 by Akira Yamaji; MIT.
+  examples/makecirc/    makecirc 1.1 by GS Bustamante Argañaraz; LPPL.
+  examples/mpchess/     mpchess 0.9 by Maxime Chupin; LPPL-1.3c-or-later
+                        (cburnett piece examples: GPL-2.0-or-later).
+  examples/automata/    automata.mp 0.3 by Gabriele Puppis; LPPL.
+  examples/byrne/       byrne.mp 0.2.5 and the right-triangle example by
+                        Sergey Slyusarev, GPL-3.0-or-later; the extracted
+                        Euclid figures are adapted from byrne-euclid's
+                        byrne-en-latex.tex by Sergey Slyusarev,
+                        CC-BY-SA 4.0.
+
+The remaining examples (basic MicroPost examples, the Gaussian/PCA figures,
+the Emacs preview demo, and MicroPost-specific showcase files) are
+MicroPost's own work.
+
+Licence text locations
+----------------------
+
+  GPL-3.0-or-later       LICENSE
+  GPL-3.0 (also for      resources/metapost/LICENSE.byrne
+    byrne.mp)
+  LGPL-3.0               third_party/mplib/COPYING.LESSER
+  GPL-2.0 (upstream      third_party/mplib/COPYING
+    mplib COPYING)
+  MIT                    third_party/MicroTeX/LICENSE
+  MIT (mcf2graph)        resources/metapost/LICENSE.mcf2graph
+  LPPL notices           resources/metapost/LICENSE.geom2d,
+                         resources/metapost/LICENSE.mpchess,
+                         resources/metapost/LICENSE.automata,
+                         resources/metapost/LICENSE.makecirc
+  SIL OFL 1.1            third_party/MicroTeX/res/xits/OFL.txt
+  GUST Font License      third_party/MicroTeX/res/lm-math/README,
+                         third_party/MicroTeX/res/tex-gyre/README-TeX-Gyre-DejaVu-Math.txt
+  CC-BY 4.0 / Apache-2.0 third_party/MicroTeX/res/twemoji/LICENSE.md
+  CC-BY-SA 4.0           examples/byrne/README.md
+
+Where a licence notice refers to an external licence text that is not
+duplicated in this repository (for example the LPPL and GUST Font License),
+the authoritative text is available from the LaTeX Project
+(https://www.latex-project.org/lppl/) and GUST
+(https://www.gust.org.pl/projects/e-foundry/licenses/gfl).  The decNumber
+files carry the ICU License notice in their headers.

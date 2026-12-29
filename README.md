@@ -726,9 +726,9 @@ a cache directory.
 
 ## Licences
 
-MicroPost's own code is a thin integration layer. The vendored engines keep
-their licences: MicroTeX is MIT (`third_party/MicroTeX/LICENSE`); the MetaPost
-sources and generated C are public domain / LGPL as described in
-`third_party/mplib/COPYING` and `COPYING.LESSER`. The fonts and LaTeX files in
-`resources/` come from MicroTeX's `res/` directory with their respective
-licences.
+MicroPost itself is GPL-3.0-or-later (see `LICENSE`). The vendored engines
+and bundled resources keep their own licences; see `THIRD_PARTY_NOTICES` for
+the full attribution list, including MicroTeX (MIT), MetaPost/mplib
+(public-domain sources and LGPL-3.0-or-later), the MetaPost packages (LPPL,
+GPL, MIT, and public domain), and the bundled fonts (GUST Font License and
+SIL OFL).

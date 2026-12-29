@@ -1,5 +1,28 @@
 ;;; micropost.el --- MicroPost dynamic module and inline math previews -*- lexical-binding: t; -*-
 
+;; Author: Kyle Andrews <kyle.c.andrews@gmail.com>
+;; Maintainer: Kyle Andrews <kyle.c.andrews@gmail.com>
+;; URL: https://github.com/wdkrnls/micropost
+;; Version: 0.1.0
+;; Package-Requires: ((emacs "29.1"))
+;; Keywords: tex, tools, convenience
+;; SPDX-License-Identifier: GPL-3.0-or-later
+
+;; This file is not part of GNU Emacs.
+
+;; This file is free software; you can redistribute it and/or modify
+;; it under the terms of the GNU General Public License as published by
+;; the Free Software Foundation; either version 3, or (at your option)
+;; any later version.
+
+;; This file is distributed in the hope that it will be useful,
+;; but WITHOUT ANY WARRANTY; without even the implied warranty of
+;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;; GNU General Public License for more details.
+
+;; For a full copy of the GNU General Public License
+;; see <https://www.gnu.org/licenses/>.
+
 ;;; Commentary:
 ;; Load the MicroPost dynamic module for rendering MetaPost / MicroTeX
 ;; vector graphics, plus an optional set of `mp-' buffer preview commands
