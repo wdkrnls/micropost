@@ -61,15 +61,19 @@ target_link_libraries(mplib PUBLIC ZLIB::ZLIB PNG::PNG m)
 # ---- embedded resources ----------------------------------------------------
 # The static library carries its LaTeX files, fonts and plain.mp, so an
 # executable (or Emacs module) only needs libmicropost and the header.
-find_package(Python3 COMPONENTS Interpreter REQUIRED)
+# A small C++ build-time tool generates the embedded C++ source; no Python
+# interpreter is required.
 file(GLOB_RECURSE MICROPOST_RES_FILES CONFIGURE_DEPENDS ${MICROPOST_RESOURCE_DIR}/*)
 list(SORT MICROPOST_RES_FILES)
+set(MICROPOST_EMBED_TOOL micropost-embed-resources)
+add_executable(${MICROPOST_EMBED_TOOL} tools/embed_resources.cpp)
+set_target_properties(${MICROPOST_EMBED_TOOL} PROPERTIES
+  RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 set(MICROPOST_EMBED_CPP ${CMAKE_BINARY_DIR}/embedded_resources.cpp)
 add_custom_command(
   OUTPUT ${MICROPOST_EMBED_CPP}
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed_resources.py
-          ${MICROPOST_RESOURCE_DIR} ${MICROPOST_EMBED_CPP}
-  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed_resources.py ${MICROPOST_RES_FILES}
+  COMMAND ${MICROPOST_EMBED_TOOL} ${MICROPOST_RESOURCE_DIR} ${MICROPOST_EMBED_CPP}
+  DEPENDS ${MICROPOST_EMBED_TOOL} ${MICROPOST_RES_FILES}
   COMMENT "Embedding MicroPost resources"
   VERBATIM
 )

@@ -17,9 +17,8 @@ outlines, so the result needs no fonts, no TeX, and no runtime dependencies.
 
 ## Build
 
-Requirements: a C++17 compiler, CMake ≥ 3.16, FreeType, zlib, libpng, Python 3
-(at build time, to embed resources). Everything else is vendored under
-`third_party/`:
+Requirements (build time): a C++17 compiler, CMake ≥ 3.16, FreeType, zlib,
+libpng. Everything else is vendored under `third_party/`:
 
 - `third_party/mplib/` — the C output of MetaPost 3.00's `mp.w`, `psout.w`,
   `svgout.w`, etc., plus a small `w2c/config.h` that removes the kpathsea
@@ -619,7 +618,7 @@ src/tex_engine.{h,cpp}   MicroTeX init + platform/fonts + records -> shapes
 src/mplib_engine.{h,cpp} mplib lifecycle, make_text bridge, edge objects -> SVG/PS
 src/shapes.{h,cpp}       shape model and SVG/PostScript writers
 tools/micropost-cli.cpp  command line driver
-tools/embed_resources.py build-time resource embedder
+tools/embed_resources.cpp build-time resource embedder
 emacs/                   dynamic module + mp- inline math preview library
 examples/                metapost_only.mp, venn.mp, formula.tex, diagram.tex
 examples/mp-geom2d/      73 curated mp-geom2d examples
