@@ -20,6 +20,30 @@ outlines, so the result needs no fonts, no TeX, and no runtime dependencies.
 Requirements (build time): a C++17 compiler, CMake ≥ 3.16, FreeType, zlib,
 libpng. Everything else is vendored under `third_party/`:
 
+## Install as an Emacs package
+
+```sh
+make dist                       # -> micropost-0.1.0.tar
+```
+
+Then install `micropost-0.1.0.tar` with `M-x package-install-file` in
+Emacs.  The tarball contains `micropost.el`, `micropost-pkg.el`, the module
+source, the CMake project and a package-local `Makefile`; the dynamic module
+is compiled automatically on first use and its output appears in the
+`*micropost-build*` buffer if the build fails.
+
+For a Guix-shell environment:
+
+```sh
+guix shell -m guix.scm          # cmake, compiler, freetype, zlib, libpng, emacs
+make dist
+```
+
+`guix.scm` is a development/install manifest; `make package-test` installs the
+tarball into a clean temporary Emacs, builds the module on first use and runs
+a render/preview smoke test.  `make install` is also available for a plain
+site-lisp install under `$(PREFIX)`.
+
 - `third_party/mplib/` — the C output of MetaPost 3.00's `mp.w`, `psout.w`,
   `svgout.w`, etc., plus a small `w2c/config.h` that removes the kpathsea
   dependency. The generated files come from the user's `~/Projects/metapost`
@@ -619,7 +643,9 @@ src/mplib_engine.{h,cpp} mplib lifecycle, make_text bridge, edge objects -> SVG/
 src/shapes.{h,cpp}       shape model and SVG/PostScript writers
 tools/micropost-cli.cpp  command line driver
 tools/embed_resources.cpp build-time resource embedder
-emacs/                   dynamic module + mp- inline math preview library
+packaging/Makefile       package-local Makefile (builds the module on first use)
+guix.scm                 Guix manifest for building/installing
+emacs/                   dynamic module, package descriptor and mp- preview library
 examples/                metapost_only.mp, venn.mp, formula.tex, diagram.tex
 examples/mp-geom2d/      73 curated mp-geom2d examples
 examples/mcf2graph/      44 curated mcf2graph examples (602 molecules in sheets)

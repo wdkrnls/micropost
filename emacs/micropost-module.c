@@ -50,6 +50,11 @@ static int get_number(emacs_env* env, emacs_value value, double* out) {
   return 0;
 }
 
+static emacs_value Fmodule_p(emacs_env* env, ptrdiff_t nargs, emacs_value* args, void* data) {
+  (void)nargs; (void)args; (void)data;
+  return env->intern(env, "t");
+}
+
 static emacs_value Fversion(emacs_env* env, ptrdiff_t nargs, emacs_value* args, void* data) {
   (void)nargs; (void)args; (void)data;
   const char* v = micropost_version();
@@ -201,6 +206,8 @@ static void define_function(emacs_env* env, const char* name, ptrdiff_t min_arit
 
 int emacs_module_init(struct emacs_runtime* runtime) {
   emacs_env* env = runtime->get_environment(runtime);
+  define_function(env, "micropost--module-p", 0, 0, Fmodule_p,
+                  "Return non-nil if the MicroPost dynamic module is loaded.");
   define_function(env, "micropost-version", 0, 0, Fversion,
                   "Return the MicroPost library version.");
   define_function(env, "micropost-init", 0, 1, Finit,

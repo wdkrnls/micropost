@@ -34,23 +34,142 @@
 (require 'cl-lib)
 (require 'subr-x)
 
-(declare-function micropost-render "micropost-module"
-                  (input kind &optional format size mode display width background))
-
 (defgroup micropost nil
   "MetaPost + MicroTeX vector graphics."
   :group 'text)
 
+(defun micropost--default-module ()
+  "Return the default base path of the MicroPost dynamic module.
+In an installed package or extracted tarball the module and Makefile sit
+next to `micropost.el'; in the source checkout the built module lives in
+`build/' under the repository root."
+  (let* ((file (or load-file-name buffer-file-name default-directory))
+         (dir (file-name-directory (expand-file-name file))))
+    (cond
+     ((file-exists-p (expand-file-name "Makefile" dir))
+      (expand-file-name "micropost-module" dir))
+     ((file-exists-p (expand-file-name "../Makefile" dir))
+      (expand-file-name "build/micropost-module"
+                        (expand-file-name ".." dir)))
+     (t (expand-file-name "micropost-module" dir)))))
+
 (defcustom micropost-module
-  (or (getenv "MICROPOST_MODULE")
-      (expand-file-name "micropost-module.so"
-                        (file-name-directory (or load-file-name buffer-file-name
-                                                 default-directory))))
-  "Path to the MicroPost dynamic module."
+  (let ((env (getenv "MICROPOST_MODULE")))
+    (if (and env (not (string-empty-p env)))
+        env
+      (micropost--default-module)))
+  "Path base of the MicroPost dynamic module, with or without its suffix.
+If the module is missing or older than its source, `micropost-build-command'
+is run to build it.  It can also name the full path to an already built
+module."
   :type 'file)
 
-(unless (featurep 'micropost-module)
-  (module-load (expand-file-name micropost-module)))
+(defcustom micropost-build-command "make emacs"
+  "Shell command that builds the MicroPost dynamic module.
+It is run in the directory containing `Makefile' (or the module's build
+directory).  The build output is collected in the `*micropost-build*'
+buffer."
+  :type 'string)
+
+(defun micropost--module-suffix ()
+  "Return the Emacs module suffix for this Emacs build."
+  (or module-file-suffix ".so"))
+
+(defun micropost--module-binary ()
+  "Return the full path of the compiled MicroPost module."
+  (let ((path (expand-file-name micropost-module))
+        (suffix (micropost--module-suffix)))
+    (if (string-suffix-p suffix path)
+        path
+      (concat path suffix))))
+
+(defun micropost--module-directory ()
+  "Return the directory in which to run the module build command.
+Prefer a directory holding the CMake project so a generated Makefile in
+a build/ subdirectory is not mistaken for the project Makefile."
+  (let ((dir (file-name-directory (micropost--module-binary))))
+    (cond
+     ((file-exists-p (expand-file-name "CMakeLists.txt" dir)) dir)
+     ((file-exists-p (expand-file-name "../CMakeLists.txt" dir))
+      (expand-file-name ".." dir))
+     ((file-exists-p (expand-file-name "Makefile" dir)) dir)
+     (t dir))))
+
+(defun micropost--module-setup-file ()
+  "Return the CMakeLists.txt or Makefile used to build the module."
+  (let ((dir (micropost--module-directory)))
+    (cond
+     ((file-exists-p (expand-file-name "CMakeLists.txt" dir))
+      (expand-file-name "CMakeLists.txt" dir))
+     ((file-exists-p (expand-file-name "Makefile" dir))
+      (expand-file-name "Makefile" dir))
+     (t nil))))
+
+(defun micropost--module-up-to-date-p ()
+  "Return non-nil if the compiled MicroPost module exists and is current."
+  (let* ((binary (micropost--module-binary))
+         (dir (micropost--module-directory))
+         (source (expand-file-name "emacs/micropost-module.c" dir)))
+    (and (file-exists-p binary)
+         (or (not (file-exists-p source))
+             (file-newer-than-file-p binary source)))))
+
+(defun micropost--build-module ()
+  "Build the MicroPost dynamic module using `micropost-build-command'."
+  (let* ((dir (micropost--module-directory))
+         (default-directory (file-name-as-directory dir))
+         (buffer (get-buffer-create "*micropost-build*")))
+    (unless (file-exists-p (expand-file-name "Makefile" dir))
+      (user-error "Cannot build the MicroPost module: no Makefile in %s" dir))
+    (with-current-buffer buffer
+      (erase-buffer)
+      (insert (format "Building the MicroPost module in %s\n\n" dir)))
+    (let ((status (call-process shell-file-name nil buffer nil
+                                shell-command-switch micropost-build-command)))
+      (unless (and (integerp status) (zerop status))
+        (display-buffer buffer)
+        (user-error "MicroPost module build failed; see buffer %s"
+                    (buffer-name buffer))))))
+
+(defun micropost--ensure-module ()
+  "Load the MicroPost module, building it first if missing or stale."
+  (unless (fboundp 'micropost--module-p)
+    (unless (micropost--module-up-to-date-p)
+      (message "Building the MicroPost module...")
+      (micropost--build-module))
+    (module-load (micropost--module-binary))
+    (unless (fboundp 'micropost--module-p)
+      (user-error "Loaded %s but it did not provide the MicroPost module"
+                  (micropost--module-binary)))))
+
+;; These public wrappers load (and if needed build) the module lazily.
+;; Once the module is loaded its functions replace these wrappers.
+
+(defun micropost-version ()
+  "Return the MicroPost library version."
+  (micropost--ensure-module)
+  (funcall (symbol-function 'micropost-version)))
+
+(defun micropost-init (&optional res)
+  "Initialize MicroPost, optionally from resource directory RES."
+  (micropost--ensure-module)
+  (funcall (symbol-function 'micropost-init) res))
+
+(defun micropost-shutdown ()
+  "Release MicroPost's engines."
+  (if (fboundp 'micropost--module-p)
+      (funcall (symbol-function 'micropost-shutdown))
+    nil))
+
+(defun micropost-render (input kind &optional format size mode display width background)
+  "Render INPUT with MicroPost.
+KIND is \"tex\", \"mp\" or \"figure\".  FORMAT is \"svg\" (default) or
+\"ps\".  SIZE overrides the font size.  MODE is \"math\", \"mixed\" or
+\"document\"; DISPLAY selects display style; WIDTH and BACKGROUND are
+passed through for TeX rendering."
+  (micropost--ensure-module)
+  (funcall (symbol-function 'micropost-render)
+           input kind format size mode display width background))
 
 ;;;###autoload
 (defun micropost-render-to-file (input kind file &optional format size)

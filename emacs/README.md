@@ -5,7 +5,34 @@
 it. Everything runs in-process through the dynamic module: there is **no
 Node.js, npm, TeX Live, MathJax, or external process** involved.
 
-## Building and loading
+## Installing as an Emacs package
+
+From the MicroPost repository:
+
+```sh
+make dist                       # -> micropost-0.1.0.tar
+```
+
+Install the tarball with `M-x package-install-file` (or `package-install-file`
+in batch Emacs).  The installed package contains `micropost.el`,
+`micropost-pkg.el`, the dynamic-module source, the CMake project and a
+package-local `Makefile`.  On first use of `micropost-render` /
+`micropost-version` / an `mp-` preview command, `micropost.el` builds the
+module if it is missing or stale, then loads it.  Build output is collected
+in `*micropost-build*`; the module is built with `micropost-build-command`
+(default `"make emacs"`).  The same mechanism supports a Guix shell:
+
+```sh
+guix shell -m guix.scm
+make dist
+```
+
+The package Makefile checks `C_INCLUDE_PATH`, `GUIX_ENVIRONMENT/include` and
+common system directories for `emacs-module.h`, and passes
+`GUIX_ENVIRONMENT` as `CMAKE_PREFIX_PATH` when present.  Override with
+`EMACS_INCLUDE=/path/to/include` if needed.
+
+For developing directly in the checkout:
 
 ```sh
 make emacs          # -> build/micropost-module.so

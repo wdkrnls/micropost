@@ -116,6 +116,10 @@ if(EMACS_MODULE_INCLUDE_DIR)
   target_include_directories(micropost-emacs-module PRIVATE ${EMACS_MODULE_INCLUDE_DIR})
   set_target_properties(micropost-emacs-module PROPERTIES
     PREFIX "" OUTPUT_NAME "micropost-module" LINKER_LANGUAGE CXX)
+  if(DEFINED EMACS_MODULE_SUFFIX AND NOT EMACS_MODULE_SUFFIX STREQUAL "")
+    set_target_properties(micropost-emacs-module PROPERTIES
+      SUFFIX "${EMACS_MODULE_SUFFIX}")
+  endif()
   target_link_libraries(micropost-emacs-module PRIVATE micropost)
 endif()
 
